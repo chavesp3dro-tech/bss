@@ -7,7 +7,7 @@ const postgres = require("postgres");
  * Simula o Safari do iPhone, que não esconde o excesso com overflow no html/body — ele reduz a
  * página inteira para caber e tudo fica descentralizado. Só vale recorte por contêiner próprio
  * (tabelas e listas com rolagem). Usa a conta de demonstração.
- * Uso: BASE_URL=http://localhost:3000 DATABASE_URL=... node tests/e2e/enquadramento.mjs
+ * Uso: BASE_URL=http://localhost:3000 DATABASE_URL=... [DEMO_PASSWORD=...] node tests/e2e/enquadramento.mjs
  */
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 const sql = postgres(process.env.DATABASE_URL, { max: 1, onnotice: () => {} });
@@ -41,7 +41,7 @@ for (const dev of ["iPhone SE", "iPhone 15", "iPhone 15 Pro Max", "Pixel 7", "Ga
   };
   for (const path of ["/", "/entrar", "/cadastro", "/b/studio-demonstracao", `/b/studio-demonstracao/agendamento/${TOKEN}`, "/privacidade"]) await scan(path);
   await p.goto(BASE + "/entrar");
-  await p.getByLabel("E-mail").fill("demo@beautyos.dev"); await p.getByLabel("Senha").fill("demo-senha-123");
+  await p.getByLabel("E-mail").fill("demo@beautyos.dev"); await p.getByLabel("Senha").fill(process.env.DEMO_PASSWORD ?? "demo-senha-123");
   await p.getByRole("button", { name: "Entrar" }).click(); await p.waitForURL(/\/app$/);
   for (const path of ["/app", "/app/relatorios", "/app/dicas", "/app/agenda", "/app/agenda?visao=semana", "/app/agenda?visao=mes", "/app/clientes", "/app/servicos", "/app/equipe", "/app/equipe?aba=folgas", "/app/configuracoes", "/app/configuracoes?aba=whatsapp", "/app/configuracoes?aba=acesso"]) await scan(path);
   const cid = await p.goto(BASE + "/app/clientes").then(() => p.locator('a[href^="/app/clientes/"]:not([href*="exportar"])').first().getAttribute("href"));

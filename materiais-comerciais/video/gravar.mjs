@@ -5,7 +5,7 @@
 //   BASE_URL=http://localhost:3000 VITRINE_PASSWORD=... node materiais-comerciais/video/gravar.mjs
 // Saída: materiais-comerciais/video/saida/gê-apresentacao.mp4 (e os .webm brutos de cada cena).
 import { createRequire } from "node:module";
-import { mkdirSync, rmSync, writeFileSync, readdirSync, renameSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync, renameSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
@@ -93,7 +93,7 @@ async function rolarAte(p, seletor, ms = 1800) {
   await p.evaluate(async ([sel, dur]) => {
     const alvo = document.querySelector(sel); if (!alvo) return;
     const ini = scrollY, fim = alvo.getBoundingClientRect().top + scrollY - 70, t0 = performance.now();
-    await new Promise((ok) => { const f = (t) => { const k = Math.min(1, (t - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; scrollTo(0, ini + (fim - ini) * e); k < 1 ? requestAnimationFrame(f) : ok(); }; requestAnimationFrame(f); });
+    await new Promise((ok) => { const f = (t) => { const k = Math.min(1, (t - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; scrollTo(0, ini + (fim - ini) * e); if (k < 1) requestAnimationFrame(f); else ok(); }; requestAnimationFrame(f); });
   }, [seletor, ms]);
 }
 

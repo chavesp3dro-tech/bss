@@ -5,7 +5,8 @@ const { chromium } = require("playwright");
 const postgres = require("postgres");
 /**
  * Saudação do painel: uma por usuária por dia, igual ao atualizar, ao sair e entrar de novo e em outro
- * aparelho; muda no dia seguinte (sem repetir a anterior); texto exatamente como combinado.
+ * aparelho; muda no dia seguinte (sem repetir a anterior); texto exatamente como combinado, com o "Bom dia"
+ * trocado por "Boa tarde" ou "Boa noite" conforme a hora no fuso do salão (src/domain/greetings.ts).
  * Usa a conta vitrine (npm run db:seed-vitrine).
  * Uso: BASE_URL=http://localhost:3000 DATABASE_URL=... node tests/e2e/saudacao.mjs
  */
@@ -17,6 +18,13 @@ const FRASES = [
   "Bom diaa! Mais um dia pra crescer!", "Bom dia, dona do seu sucesso!",
 ];
 const sql = postgres(process.env.DATABASE_URL, { max: 1, onnotice: () => {} });
+// Mesma regra de src/domain/greetings.ts (periodoDoDia e saudacaoDoHorario): 5h–11h59 dia, 12h–17h59 tarde, resto noite.
+const periodo = (h) => (h >= 5 && h < 12 ? "Bom dia" : h >= 12 && h < 18 ? "Boa tarde" : "Boa noite");
+const noHorario = (frase, h) => frase.replace(/^Bom dia(a*)/, (_, extra) => { const base = periodo(h); return base + base.slice(-1).repeat(extra.length); });
+let FUSO = "America/Sao_Paulo";
+const horaNoFuso = (ms) => Number(new Intl.DateTimeFormat("en-US", { timeZone: FUSO, hour: "numeric", hourCycle: "h23" }).format(ms));
+/** A frase é uma das oito, no "Bom dia/Boa tarde/Boa noite" da hora atual (aceita a hora vizinha perto da virada). */
+const ehFraseDoHorario = (t) => [Date.now() - 120_000, Date.now(), Date.now() + 120_000].some((ms) => FRASES.some((f) => noHorario(f, horaNoFuso(ms)) === t));
 const b = await chromium.launch();
 const ok = (c, m) => { console.log(c ? "✔" : "✘", m); if (!c) process.exitCode = 1; };
 const errs = [];
@@ -31,13 +39,14 @@ async function entrar(ctx) {
 const titulo = async (p) => (await p.getByRole("heading", { level: 1 }).first().innerText()).trim();
 
 const [u] = await sql`select u.id as uid, m.organization_id as oid from app.users u join app.memberships m on m.user_id = u.id where u.email = ${EMAIL} and m.status = 'active' limit 1`;
+FUSO = (await sql`select timezone from app.organizations where id = ${u.oid}`)[0]?.timezone ?? FUSO;
 await sql`delete from app.user_greetings where user_id = ${u.uid} and organization_id = ${u.oid}`;
 
 try {
   const desktop = await b.newContext({ viewport: { width: 1366, height: 900 } });
   const p = await entrar(desktop);
   const hoje = await titulo(p);
-  ok(FRASES.includes(hoje), `o título do painel é uma das oito frases (“${hoje}”)`);
+  ok(ehFraseDoHorario(hoje), `o título do painel é uma das oito frases, no cumprimento da hora (“${hoje}”)`);
   const [row] = await sql`select count(*)::int as n from app.user_greetings where user_id = ${u.uid} and organization_id = ${u.oid}`;
   ok(row.n === 1, "fica gravada uma saudação para a usuária");
 
@@ -64,7 +73,7 @@ try {
   await sql`update app.user_greetings set local_date = local_date - 1 where user_id = ${u.uid} and organization_id = ${u.oid}`;
   await p2.reload();
   const amanha = await titulo(p2);
-  ok(FRASES.includes(amanha) && amanha !== hoje, `no dia seguinte vem outra frase (“${amanha}”)`);
+  ok(ehFraseDoHorario(amanha) && amanha !== hoje, `no dia seguinte vem outra frase (“${amanha}”)`);
   await p2.reload();
   ok((await titulo(p2)) === amanha, "e ela também fica a mesma o dia todo");
 
@@ -81,7 +90,7 @@ try {
   await rel.getByLabel("E-mail").fill(EMAIL); await rel.getByLabel("Senha").fill(SENHA);
   await rel.getByRole("button", { name: "Entrar" }).click(); await rel.waitForURL(/\/app/);
   const frase = await titulo(rel);
-  ok(FRASES.includes(frase), "ao abrir o painel, aparece a saudação do dia");
+  ok(ehFraseDoHorario(frase), "ao abrir o painel, aparece a saudação do dia");
   await rel.clock.runFor(VISIVEL - 3_000);
   ok((await titulo(rel)) === frase, "faltando 3 segundos ainda é a saudação");
   // Aos 10 s começa a apagar, letra por letra (efeito de máquina de escrever): no meio, sobra só o começo da frase.
@@ -113,7 +122,7 @@ try {
   await c.goto(BASE + "/entrar");
   await c.getByLabel("E-mail").fill(EMAIL); await c.getByLabel("Senha").fill(SENHA);
   await c.getByRole("button", { name: "Entrar" }).click(); await c.waitForURL(/\/app/);
-  ok(FRASES.includes(await titulo(c)), "com reduzir movimento: começa com a saudação");
+  ok(ehFraseDoHorario(await titulo(c)), "com reduzir movimento: começa com a saudação");
   await c.clock.runFor(VISIVEL + 100);
   ok((await titulo(c)) === `Oii, ${primeiro}` && await c.locator("h1 .tw-caret").count() === 0, "com reduzir movimento: troca direta, sem animação");
 

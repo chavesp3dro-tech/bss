@@ -4,7 +4,7 @@ import { getSql } from "@/server/db";
 import { configuredProviders, dispatchDueMessages } from "@/server/modules/messaging";
 
 /**
- * Despacha mensagens vencidas da fila. Chamado por um agendador (ex.: Vercel Cron a cada 5 min)
+ * Despacha mensagens vencidas da fila. Chamado pelo cron diário da Vercel (vercel.json) e por um relógio externo a cada 10 min
  * com o cabeçalho `Authorization: Bearer <CRON_SECRET>`.
  */
 export async function GET(request: Request) {

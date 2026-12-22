@@ -8,7 +8,7 @@
   var N = slides.length, atual = 0, buf = "", bufT = null;
   var palco = document.getElementById("palco");
   var canal = null;
-  try { canal = new BroadcastChannel("ge-deck"); } catch (e) {}
+  try { canal = new BroadcastChannel("ge-deck"); } catch { /* navegador sem BroadcastChannel */ }
 
   /* ---- ícones ---- */
   var IC = {
@@ -125,7 +125,7 @@
   }
   function fs() {
     if (document.fullscreenElement) document.exitFullscreen();
-    else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(function () {});
+    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
   }
   function abrirApresentador() {
     window.open(location.pathname + "?apresentador#" + (atual + 1), "ge-apresentador", "width=1280,height=760");

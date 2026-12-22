@@ -4,7 +4,7 @@ const { chromium } = require("playwright");
 /**
  * Agenda: lista com resumo e horários livres, ações rápidas com "Desfazer", arrastar para remarcar
  * (com "Desfazer") e abertura em lista no celular.
- * Uso: BASE_URL=http://localhost:3000 node tests/e2e/agenda.mjs  (conta demo@beautyos.dev)
+ * Uso: BASE_URL=http://localhost:3000 [DEMO_PASSWORD=...] node tests/e2e/agenda.mjs  (conta demo@beautyos.dev)
  */
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 const b = await chromium.launch();
@@ -14,7 +14,7 @@ const errs = [];
 async function login(page) {
   await page.goto(BASE + "/entrar");
   await page.getByLabel("E-mail").fill("demo@beautyos.dev");
-  await page.getByLabel("Senha").fill("demo-senha-123");
+  await page.getByLabel("Senha").fill(process.env.DEMO_PASSWORD ?? "demo-senha-123");
   await page.getByRole("button", { name: "Entrar" }).click();
   await page.waitForURL(/\/app/);
 }
