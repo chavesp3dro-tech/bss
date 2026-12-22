@@ -29,3 +29,13 @@ export function verifyEmailEmail(to: string, url: string): EmailMessage {
     html: layout("Confirme seu e-mail", ["Bem-vinda à Gê! Falta só confirmar que este e-mail é seu.", "O link vale por 7 dias."], { texto: "Confirmar e-mail", url }, rodape),
   };
 }
+
+export function teamInviteEmail(to: string, p: { businessName: string; inviterName: string; roleLabel: string; url: string; days: number }): EmailMessage {
+  const rodape = "Se você não esperava este convite, ignore este e-mail: nada muda sem você abrir o link.";
+  const frase = `${p.inviterName} convidou você para acessar o ${p.businessName} na Gê como ${p.roleLabel}.`;
+  return {
+    to, subject: `Convite para a equipe do ${p.businessName} na Gê`,
+    text: `Oi! ${frase} O link vale por ${p.days} dias e só pode ser usado uma vez:\n\n${p.url}\n\n${rodape}`,
+    html: layout("Você foi convidada para a equipe", [frase, `O link vale por ${p.days} dias e só pode ser usado uma vez. Use o mesmo e-mail que recebeu este convite.`], { texto: "Aceitar convite", url: p.url }, rodape),
+  };
+}

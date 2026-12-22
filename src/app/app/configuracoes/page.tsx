@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requireAppContext, tenant } from "@/server/context";
 import { withSystem } from "@/server/db";
-import { can, ROLE_LABEL, type Role } from "@/domain/permissions";
+import { can, type Role } from "@/domain/permissions";
 import { PLANS, subscriptionSummary } from "@/domain/plans";
 import { B, Badge, Card, CardHeader, PageHeader } from "@/components/ui/primitives";
 import { SubTabs } from "@/components/ui/sub-tabs";
@@ -18,6 +18,7 @@ import { OrganizationForm } from "./organization-form";
 import { DangerZone } from "./danger-zone";
 import { ChangePassword } from "./change-password";
 import { CopyLink } from "../copy-link";
+import { AcessoManager } from "./acesso-manager";
 import { plural } from "@/lib/text";
 import { BRAND } from "@/lib/brand";
 
@@ -30,6 +31,8 @@ const ACTION_LABEL: Record<string, string> = {
   "client.consent_revoked": "Consentimento de marketing revogado", "clients.exported": "Clientes exportadas",
   "organization.automations_updated": "Automações do WhatsApp alteradas", "service.prices_adjusted": "Preços reajustados",
   "professional.activated": "Profissional reativada", "professional.deactivated": "Profissional desativada", "account.deletion_requested": "Exclusão de conta solicitada",
+  "team.invite_created": "Convite para a equipe criado", "team.invite_resent": "Link de convite gerado de novo", "team.invite_revoked": "Convite cancelado",
+  "team.invite_accepted": "Convite aceito", "team.member_role_changed": "Papel na equipe alterado", "team.member_removed": "Acesso à equipe removido",
 };
 
 const TABS = [
@@ -46,7 +49,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const { aba } = await searchParams;
   const tab: TabId = TABS.some((t) => t.id === aba) ? (aba as TabId) : "negocio";
   const tz = ctx.org.timezone;
-  const { org, auditRows, members, wa, wreq, auto } = await tenant(ctx, async (tx) => {
+  const { org, auditRows, members, invites, professionals, wa, wreq, auto } = await tenant(ctx, async (tx) => {
     const [org] = await tx<{
       name: string; phone: string | null; instagram: string | null; address: string | null; online_booking_enabled: boolean; online_requires_approval: boolean;
       min_advance_minutes: number; max_advance_days: number; slot_interval_minutes: number; cancellation_notice_hours: number; booking_policy_text: string | null;
@@ -56,7 +59,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       ? await tx<{ action: string; created_at: Date; actor_user_id: string | null }[]>`
           select action, created_at, actor_user_id from app.audit_log where organization_id = ${ctx.org.id} order by created_at desc limit 15`
       : [];
-    const members = await tx<{ user_id: string; role: Role; status: string }[]>`select user_id, role, status from app.memberships where organization_id = ${ctx.org.id}`;
+    const members = await tx<{ user_id: string; role: Role; status: string; professional_id: string | null }[]>`
+      select user_id, role, status, professional_id from app.memberships where organization_id = ${ctx.org.id} and status = 'active' order by created_at`;
+    const invites = tab === "acesso" && can(ctx.role, "team.manage")
+      ? await tx<{ id: string; full_name: string; email: string; role: Role; expires_at: Date; expired: boolean; professional_id: string | null }[]>`
+          select id, full_name, email, role, expires_at, expires_at <= now() as expired, professional_id from app.invitations
+          where organization_id = ${ctx.org.id} and accepted_at is null and revoked_at is null order by created_at desc limit 50`
+      : [];
+    const professionals = tab === "acesso"
+      ? await tx<{ id: string; display_name: string }[]>`select id, display_name from app.professionals where organization_id = ${ctx.org.id} and is_active order by display_name`
+      : [];
     const [flags] = await tx<{ whatsapp_reminder_enabled: boolean; whatsapp_upsell_enabled: boolean }[]>`
       select whatsapp_reminder_enabled, whatsapp_upsell_enabled from app.organizations where id = ${ctx.org.id}`;
     const [stats] = await tx<{ reminders: number; offers: number; confirmed: number; accepted: number; extra_cents: number }[]>`
@@ -72,7 +84,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     const [wa] = await tx<{ display_phone: string | null; verified_name: string | null; verify_token: string; templates: Record<string, string>; template_reasons: Record<string, string> }[]>`
       select display_phone, verified_name, verify_token, templates, template_reasons from app.whatsapp_connections where organization_id = ${ctx.org.id}`;
     const [wreq] = await tx<{ phone: string; requested_at: Date }[]>`select phone, requested_at from app.whatsapp_requests where organization_id = ${ctx.org.id}`;
-    return { org: org!, auditRows, members, wa: wa ?? null, wreq: wreq ?? null, auto: { flags: flags!, stats: stats!, proName: pro?.display_name ?? "Bia", automations } };
+    return { org: org!, auditRows, members, invites, professionals, wa: wa ?? null, wreq: wreq ?? null, auto: { flags: flags!, stats: stats!, proName: pro?.display_name ?? "Bia", automations } };
   });
   // Nomes de usuárias: tabela de identidade só é lida no contexto de sistema, filtrando pelos membros desta organização.
   const ids = [...new Set([...members.map((m) => m.user_id), ...auditRows.map((a) => a.actor_user_id).filter(Boolean) as string[]])];
@@ -178,18 +190,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       )}
 
       {tab === "acesso" && (
-        <div className="grid max-w-4xl gap-6 lg:grid-cols-2 lg:items-start">
-          <Card>
-            <CardHeader art="shield" title="Equipe com acesso" description="Convites por e-mail ainda não estão disponíveis" />
-            <ul className="divide-y divide-line/70 px-5 pt-2 pb-4 text-sm sm:px-6">
-              {members.map((m) => (
-                <li key={m.user_id} className="flex items-center justify-between gap-3 py-2.5">
-                  <span className="min-w-0 truncate">{names.get(m.user_id)?.full_name ?? "—"}<span className="block truncate text-xs text-muted">{names.get(m.user_id)?.email}</span></span>
-                  <Badge>{ROLE_LABEL[m.role]}</Badge>
-                </li>
-              ))}
-            </ul>
-          </Card>
+        <div className="grid max-w-5xl gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+          <AcessoManager actorRole={ctx.role} actorUserId={ctx.user.userId} readOnly={ctx.access === "read_only" || !can(ctx.role, "team.manage")}
+            members={members.map((m) => ({ userId: m.user_id, name: names.get(m.user_id)?.full_name ?? "—", email: names.get(m.user_id)?.email ?? "", role: m.role,
+              professionalId: m.professional_id, professionalName: professionals.find((p) => p.id === m.professional_id)?.display_name ?? null }))}
+            invites={invites.map((i) => ({ id: i.id, fullName: i.full_name, email: i.email, role: i.role, expired: i.expired,
+              expiresLabel: formatInTz(i.expires_at, tz, { day: "2-digit", month: "2-digit" }), professionalName: professionals.find((p) => p.id === i.professional_id)?.display_name ?? null }))}
+            professionals={professionals.map((p) => ({ id: p.id, name: p.display_name, linkedUserId: members.find((m) => m.professional_id === p.id)?.user_id ?? null }))} />
           {auditRows.length > 0 && (
             <Card>
               <CardHeader art="notebook" title="Atividades recentes" description="Registro de auditoria" />
