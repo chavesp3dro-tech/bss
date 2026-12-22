@@ -26,7 +26,7 @@ export function DangerZone({ userId, canExportAgenda, canExportFinance }: { user
         <div><Button variant="danger" size="sm" onClick={() => setOpen(true)}>Solicitar exclusão da minha conta</Button></div>
       </div>
       <ConfirmDialog open={open} onClose={() => setOpen(false)} danger title="Solicitar exclusão da conta?" confirmLabel="Enviar solicitação"
-        description="A gente anota o pedido e confirma com você por e-mail antes de apagar. O que a lei exige guardar fica guardado só pelo prazo obrigatório."
+        description="O pedido vai para a equipe da Gê, e nada é apagado antes de alguém da equipe falar com você. O que a lei exige guardar fica guardado só pelo prazo obrigatório."
         onConfirm={() => start(async () => { setOpen(false); const r = await requestAccountDeletionAction(); if (r?.ok) toast(r.message!); })} />
     </Card>
   );
