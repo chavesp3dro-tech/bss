@@ -1,4 +1,8 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+
+export const metadata: Metadata = { title: { absolute: "Página não encontrada · Gê" } };
+
 export default function NotFound() {
   return (
     <div className="grid min-h-dvh place-items-center px-4 text-center">

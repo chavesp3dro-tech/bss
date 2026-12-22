@@ -5,6 +5,8 @@ import { withSystem } from "@/server/db";
 import { ATIVACAO_DIAS, loadFounderKpis } from "@/server/modules/founder-kpis";
 import { BUSINESS_TYPES } from "@/server/modules/catalog";
 import { CONHECEU } from "@/domain/canal";
+import { listAccountDeletionRequests } from "@/server/modules/account-deletion";
+import { formatInTz } from "@/lib/time";
 import { Card, CardHeader, PageHeader } from "@/components/ui/primitives";
 
 export const metadata: Metadata = { title: "Painel do fundador", robots: { index: false } };
@@ -26,7 +28,7 @@ function Numero({ rotulo, valor, nota }: { rotulo: string; valor: string | numbe
 /** Equipe da Gê: números de aquisição e ativação, direto do banco. Acesso só de administradora da plataforma. */
 export default async function PainelFundadorPage() {
   await requirePlatformAdmin();
-  const k = await withSystem((tx) => loadFounderKpis(tx));
+  const [k, exclusoes] = await withSystem(async (tx) => [await loadFounderKpis(tx), await listAccountDeletionRequests(tx)] as const);
   const tipo = (id: string) => BUSINESS_TYPES.find((b) => b.id === id)?.label ?? id;
   const conheceu = (id: string) => CONHECEU.find((c) => c.id === id)?.label ?? id;
   const f = k.funil;
@@ -43,6 +45,18 @@ export default async function PainelFundadorPage() {
           <Numero rotulo="Lista de espera" valor={k.listaEspera.total} nota={`${k.listaEspera.ultimos7} nos últimos 7`} />
           <Numero rotulo="Reservas online (7 dias)" valor={k.reservasOnline.ultimos7} nota={`${k.reservasOnline.ultimos30} em 30 dias`} />
         </div>
+
+        <Card>
+          <CardHeader title="Pedidos de exclusão de conta" description="LGPD: fale com a pessoa pelo e-mail antes de apagar. A exclusão é feita à mão (docs/SEGURANCA_LGPD.md)." />
+          <ul className="divide-y divide-line/70 px-5 pb-4 sm:px-6" data-testid="pedidos-exclusao">
+            {exclusoes.length === 0 && <li className="py-4 text-sm text-muted">Nenhum pedido.</li>}
+            {exclusoes.map((p) => (
+              <li key={p.userId} className="py-3 text-sm">
+                <b>{p.nome}</b> <span className="text-muted">· {p.email} · {p.saloes.length ? p.saloes.join(", ") : "sem salão ativo"} · pediu em {formatInTz(p.pedidoEm, "America/Sao_Paulo", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
 
         <Card>
           <CardHeader title="Funil dos últimos 30 dias" description="Cada etapa, e quanto sobra do cadastro" />

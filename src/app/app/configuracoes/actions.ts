@@ -9,6 +9,8 @@ import { disconnectWhatsApp, requestWhatsApp } from "@/server/modules/whatsapp-c
 import { changePassword } from "@/server/modules/password-change";
 import { createSession } from "@/server/auth/session";
 import { rateLimit } from "@/server/rate-limit";
+import { requestAccountDeletion } from "@/server/modules/account-deletion";
+import { formatInTz } from "@/lib/time";
 
 const orgSchema = z.object({
   name: z.string().trim().min(2, "Qual é o nome do seu negócio?").max(120),
@@ -50,14 +52,16 @@ export async function saveOrganizationAction(_: ActionState, form: FormData): Pr
   }
 }
 
-/** LGPD: registra a solicitação; a exclusão efetiva é um processo assistido (ver docs/SEGURANCA_LGPD.md). */
+/**
+ * LGPD: registra a solicitação e avisa a equipe da Gê (aparece em /admin/painel). A exclusão efetiva é um processo
+ * assistido (ver docs/SEGURANCA_LGPD.md): nada é apagado automaticamente.
+ */
 export async function requestAccountDeletionAction(): Promise<ActionState> {
   const ctx = await actionContext(undefined, { write: false });
-  await withSystem(async (tx) => {
-    await tx`update app.users set deletion_requested_at = coalesce(deletion_requested_at, now()) where id = ${ctx.user.userId}`;
-    await audit(tx, { userId: ctx.user.userId, organizationId: ctx.org.id }, "account.deletion_requested", "user", ctx.user.userId);
-  });
-  return { ok: true, message: "Pedido anotado. Vamos falar com você por e-mail para confirmar antes de apagar qualquer coisa." };
+  const r = await withSystem((tx) => requestAccountDeletion(tx, { userId: ctx.user.userId, organizationId: ctx.org.id }));
+  if (!r.primeiroPedido)
+    return { ok: true, message: `Seu pedido já estava registrado desde ${formatInTz(r.pedidoEm, ctx.org.timezone, { day: "2-digit", month: "2-digit", year: "numeric" })}. A equipe da Gê já recebeu.` };
+  return { ok: true, message: "Pedido registrado e enviado à equipe da Gê. Nada é apagado antes de alguém da equipe falar com você." };
 }
 
 /** Liga/desliga as automações do WhatsApp (lembrete com confirmação e oferta de serviço extra). */
