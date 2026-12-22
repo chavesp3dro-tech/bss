@@ -1,4 +1,5 @@
 "use server";
+import { BRAND } from "@/lib/brand";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { withSystem, pgErrorCode, PG_UNIQUE_VIOLATION } from "@/server/db";
@@ -69,7 +70,7 @@ export async function signIn(_: ActionState, form: FormData): Promise<ActionStat
   redirect(safeNext(form.get("next")));
 }
 
-const SEM_EMAIL = "A recuperação de senha por e-mail ainda não está ativa. Fale com o suporte para redefinir a sua senha.";
+const SEM_EMAIL = `A recuperação de senha por e-mail ainda não está ativa. Fale com a equipe da Gê${BRAND.contactEmail ? ` (${BRAND.contactEmail})` : ""} que a gente te manda um link para criar uma senha nova.`;
 
 /** Pede o link de redefinição. A resposta é sempre a mesma, exista a conta ou não (ninguém descobre quem tem conta). */
 export async function requestPasswordReset(_: ActionState, form: FormData): Promise<ActionState> {

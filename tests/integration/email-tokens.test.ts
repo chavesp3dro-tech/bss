@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Sql } from "@/server/db";
 import { withSystem } from "@/server/db";
 import { createUser, freshDatabase } from "../support/db";
-import { consumeToken, issueToken, resetPasswordWithToken, tokenIsValid, verifyEmailWithToken } from "@/server/modules/email-tokens";
+import { consumeToken, issueAdminResetToken, issueToken, resetPasswordWithToken, tokenIsValid, verifyEmailWithToken } from "@/server/modules/email-tokens";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
 
 let sql: Sql;
@@ -68,5 +68,30 @@ describe("tokens de e-mail (P-08)", () => {
     expect(await sys((tx) => verifyEmailWithToken(tx, v))).toBe(true);
     const [row] = await sql<{ email_verified_at: Date | null }[]>`select email_verified_at from app.users where id = ${u}`;
     expect(row!.email_verified_at).not.toBeNull();
+  });
+});
+
+describe("link de redefinição gerado pelo admin (B2)", () => {
+  it("gera um link de uso único que troca a senha, e registra na auditoria sem e-mail nem token", async () => {
+    const admin = await createUser(sql, "Admin");
+    const u = await createUser(sql, "Dona Esquecida");
+    const email = (await sql<{ email: string }[]>`select email from app.users where id = ${u}`)[0]!.email;
+    const t = await sys((tx) => issueAdminResetToken(tx, admin, `  ${email.toUpperCase()} `));
+    expect(t).toBeTruthy();
+    expect(await sys((tx) => resetPasswordWithToken(tx, t!, "senha-nova-bem-longa"))).toBe(true);
+    const [row] = await sql<{ password_hash: string }[]>`select password_hash from app.users where id = ${u}`;
+    expect(await verifyPassword("senha-nova-bem-longa", row!.password_hash)).toBe(true);
+    expect(await sys((tx) => resetPasswordWithToken(tx, t!, "outra-senha-qualquer"))).toBe(false); // uso único
+
+    const logs = await sql`select actor_user_id, entity_id, data from app.audit_log where action = 'admin.password_reset_link'`;
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toMatchObject({ actor_user_id: admin, entity_id: u });
+    expect(JSON.stringify(logs)).not.toContain(email);
+    expect(JSON.stringify(logs)).not.toContain(t!);
+  });
+
+  it("e-mail sem conta não gera nada", async () => {
+    const admin = await createUser(sql, "Admin 2");
+    expect(await sys((tx) => issueAdminResetToken(tx, admin, "ninguem@teste.dev"))).toBeNull();
   });
 });

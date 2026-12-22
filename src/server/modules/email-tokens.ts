@@ -46,3 +46,17 @@ export async function verifyEmailWithToken(tx: Tx, token: string, now = new Date
   await tx`update app.users set email_verified_at = coalesce(email_verified_at, ${now}) where id = ${userId}`;
   return true;
 }
+
+/**
+ * Equipe da Gê: gera um link de redefinição de senha para mandar à pessoa por outro canal (WhatsApp), para quando
+ * o e-mail não está configurado ou não chega. Mesmo token do "Esqueci a senha": uso único, vale 1 hora.
+ * Na auditoria fica só o código da conta e quem gerou, nunca o e-mail nem o token.
+ */
+export async function issueAdminResetToken(tx: Tx, adminUserId: string, email: string, now = new Date()): Promise<string | null> {
+  const [u] = await tx<{ id: string }[]>`select id from app.users where lower(email) = ${email.trim().toLowerCase()}`;
+  if (!u) return null;
+  const token = await issueToken(tx, u.id, "reset", now);
+  await tx`insert into app.audit_log (organization_id, actor_user_id, action, entity, entity_id, data)
+           values (null, ${adminUserId}, 'admin.password_reset_link', 'user', ${u.id}, '{}'::jsonb)`;
+  return token;
+}

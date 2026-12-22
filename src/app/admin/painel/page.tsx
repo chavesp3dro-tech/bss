@@ -12,6 +12,7 @@ import { ToastProvider } from "@/components/ui/toast";
 import { listTrialAccounts } from "@/server/modules/trial";
 import { TRIAL_MIN_END } from "@/domain/plans";
 import { ExtendTrial } from "./extend-trial";
+import { ResetLink } from "./reset-link";
 
 export const metadata: Metadata = { title: "Painel do fundador", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -68,6 +69,11 @@ export default async function PainelFundadorPage() {
               </li>
             ))}
           </ul>
+        </Card>
+
+        <Card>
+          <CardHeader title="Link para criar senha nova" description="Para quem esqueceu a senha e o e-mail não chega. Gere o link e mande pelo WhatsApp da pessoa. Fica na auditoria." />
+          <ResetLink />
         </Card>
 
         <Card>
