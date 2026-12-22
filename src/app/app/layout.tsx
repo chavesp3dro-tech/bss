@@ -21,7 +21,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // A conta vitrine serve para apresentar a Gê como se fosse um salão real: sem o aviso de demonstração.
   if (ctx.org.isDemo) banner = ctx.user.email.toLowerCase() === EMAIL_VITRINE ? null : <DemoBanner />;
   else if (ctx.access === "read_only")
-    banner = <div className="bg-st-noshow-bg px-4 py-2 text-center text-[13px] text-st-noshow">Seu plano está pausado: tudo continua guardado e você pode consultar e exportar, mas não dá para fazer mudanças por enquanto.</div>;
+    banner = <div className="bg-st-noshow-bg px-4 py-2 text-center text-[13px] text-st-noshow">Seu plano está pausado: tudo continua guardado e você pode consultar e exportar, mas não dá para fazer mudanças por enquanto. <Link className="font-medium underline" href="/app/configuracoes?aba=plano">Como continuar</Link></div>;
   else if (ctx.access === "grace")
     banner = <div className="bg-st-pending-bg px-4 py-2 text-center text-[13px] text-st-pending">Tem um pagamento do plano pendente. Acerta ele para não perder o acesso às mudanças, tá?</div>;
   else if (trialDays !== null && trialDays <= 5 && can(ctx.role, "billing.manage"))

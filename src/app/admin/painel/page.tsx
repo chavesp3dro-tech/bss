@@ -7,7 +7,11 @@ import { BUSINESS_TYPES } from "@/server/modules/catalog";
 import { CONHECEU } from "@/domain/canal";
 import { listAccountDeletionRequests } from "@/server/modules/account-deletion";
 import { formatInTz } from "@/lib/time";
-import { Card, CardHeader, PageHeader } from "@/components/ui/primitives";
+import { Badge, Card, CardHeader, PageHeader } from "@/components/ui/primitives";
+import { ToastProvider } from "@/components/ui/toast";
+import { listTrialAccounts } from "@/server/modules/trial";
+import { TRIAL_MIN_END } from "@/domain/plans";
+import { ExtendTrial } from "./extend-trial";
 
 export const metadata: Metadata = { title: "Painel do fundador", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -28,7 +32,8 @@ function Numero({ rotulo, valor, nota }: { rotulo: string; valor: string | numbe
 /** Equipe da Gê: números de aquisição e ativação, direto do banco. Acesso só de administradora da plataforma. */
 export default async function PainelFundadorPage() {
   await requirePlatformAdmin();
-  const [k, exclusoes] = await withSystem(async (tx) => [await loadFounderKpis(tx), await listAccountDeletionRequests(tx)] as const);
+  const [k, exclusoes, testes] = await withSystem(async (tx) => [await loadFounderKpis(tx), await listAccountDeletionRequests(tx), await listTrialAccounts(tx)] as const);
+  const data = (d: Date) => formatInTz(d, "America/Sao_Paulo", { day: "2-digit", month: "2-digit", year: "numeric" });
   const tipo = (id: string) => BUSINESS_TYPES.find((b) => b.id === id)?.label ?? id;
   const conheceu = (id: string) => CONHECEU.find((c) => c.id === id)?.label ?? id;
   const f = k.funil;
@@ -36,6 +41,7 @@ export default async function PainelFundadorPage() {
     ["Se cadastraram", f.cadastros], ["Criaram o negócio", f.criaramNegocio], ["Concluíram o onboarding", f.concluiramOnboarding], [`Criaram um atendimento em até ${ATIVACAO_DIAS} dias`, f.ativadas],
   ] as const;
   return (
+    <ToastProvider>
     <main data-app className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
       <PageHeader art="chart" title="Painel do fundador" description="De onde vêm os cadastros e quem está ativando. Os números são do banco, ao vivo." />
       <div className="flex flex-col gap-6">
@@ -45,6 +51,24 @@ export default async function PainelFundadorPage() {
           <Numero rotulo="Lista de espera" valor={k.listaEspera.total} nota={`${k.listaEspera.ultimos7} nos últimos 7`} />
           <Numero rotulo="Reservas online (7 dias)" valor={k.reservasOnline.ultimos7} nota={`${k.reservasOnline.ultimos30} em 30 dias`} />
         </div>
+
+        <Card>
+          <CardHeader title="Teste grátis dos salões" description={`Contas reais em teste, as que acabam primeiro no topo. Ninguém termina antes de ${data(TRIAL_MIN_END)} (lançamento). Cada extensão fica na auditoria.`} />
+          <ul className="divide-y divide-line/70 px-5 pb-4 sm:px-6" data-testid="testes-gratis">
+            {testes.length === 0 && <li className="py-4 text-sm text-muted">Nenhuma conta em teste.</li>}
+            {testes.map((t) => (
+              <li key={t.orgId} className="py-3 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span><b>{t.nome}</b> <span className="text-muted">· /b/{t.slug} · {t.email ?? "sem e-mail"}</span></span>
+                  <Badge variant={t.summary.kind === "trial" ? "success" : "danger"}>
+                    {t.summary.kind === "trial" ? `Em teste até ${t.trialEndsAt ? data(t.trialEndsAt) : "–"}` : `Teste encerrado${t.trialEndsAt ? ` em ${data(t.trialEndsAt)}` : ""} · só leitura`}
+                  </Badge>
+                </div>
+                <ExtendTrial orgId={t.orgId} nome={t.nome} />
+              </li>
+            ))}
+          </ul>
+        </Card>
 
         <Card>
           <CardHeader title="Pedidos de exclusão de conta" description="LGPD: fale com a pessoa pelo e-mail antes de apagar. A exclusão é feita à mão (docs/SEGURANCA_LGPD.md)." />
@@ -107,5 +131,6 @@ export default async function PainelFundadorPage() {
         </Card>
       </div>
     </main>
+    </ToastProvider>
   );
 }

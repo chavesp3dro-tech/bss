@@ -9,6 +9,10 @@ import { loadBusy, loadPolicy, loadServices, loadWorkingHours, slotsForProfessio
 import { notifyStaff } from "@/server/modules/notifications";
 import { suggestRelatedServices, upsellLine } from "@/server/modules/upsell";
 import { trackEvent } from "@/server/modules/audit";
+import { effectiveAccess, type PlanId, type SubscriptionState } from "@/domain/plans";
+
+/** O que a cliente vê (e o que o servidor responde) quando a conta do salão está só leitura. */
+export const BOOKING_UNAVAILABLE_MESSAGE = "Agendamento online indisponível no momento, fale com o salão.";
 
 /**
  * Página pública de agendamento. Executa em contexto de sistema, mas expõe somente
@@ -25,16 +29,27 @@ export type PublicBusiness = {
   openWeekdays: number[];
   /** Os serviços mais feitos nos últimos 90 dias (até 3), para o selo "Mais pedido". Só ids, nada de clientes. */
   popularServiceIds: string[];
+  /** false quando a conta está só leitura (teste encerrado, plano pausado): a dona não conseguiria confirmar o pedido. */
+  acceptsBookings: boolean;
 };
+
+/** Mesma regra do painel (effectiveAccess): conta só leitura não recebe pedidos. Demonstração nunca trava. */
+export function acceptsOnlineBookings(o: { is_demo: boolean; plan: PlanId | null; status: SubscriptionState["status"] | null; trial_ends_at: Date | null; grace_until: Date | null }, now = new Date()): boolean {
+  if (o.is_demo) return true;
+  if (!o.status) return false;
+  return effectiveAccess({ plan: o.plan ?? "solo", status: o.status, trialEndsAt: o.trial_ends_at, graceUntil: o.grace_until }, now) !== "read_only";
+}
 
 export async function getPublicBusiness(tx: Tx, slug: string): Promise<PublicBusiness | null> {
   const [o] = await tx<{
     id: string; name: string; slug: string; timezone: string; phone: string | null; instagram: string | null; address: string | null;
     booking_policy_text: string | null; online_requires_approval: boolean; cancellation_notice_hours: number; max_advance_days: number;
-  }[]>`select id, name, slug, timezone, phone, instagram, address, booking_policy_text, online_requires_approval,
-         cancellation_notice_hours, max_advance_days
-       from app.organizations
-       where slug = ${slug} and online_booking_enabled and onboarding_completed_at is not null`;
+    is_demo: boolean; plan: PlanId | null; status: SubscriptionState["status"] | null; trial_ends_at: Date | null; grace_until: Date | null;
+  }[]>`select o.id, o.name, o.slug, o.timezone, o.phone, o.instagram, o.address, o.booking_policy_text, o.online_requires_approval,
+         o.cancellation_notice_hours, o.max_advance_days, o.is_demo, s.plan, s.status, s.trial_ends_at, s.grace_until
+       from app.organizations o
+       left join app.subscriptions s on s.organization_id = o.id
+       where o.slug = ${slug} and o.online_booking_enabled and o.onboarding_completed_at is not null`;
   if (!o) return null;
   const professionals = await tx<{ id: string; display_name: string; specialty: string | null }[]>`
     select id, display_name, specialty from app.professionals
@@ -65,13 +80,14 @@ export async function getPublicBusiness(tx: Tx, slug: string): Promise<PublicBus
     bookingPolicyText: o.booking_policy_text, requiresApproval: o.online_requires_approval,
     cancellationNoticeHours: o.cancellation_notice_hours, maxAdvanceDays: o.max_advance_days,
     services, professionals,
+    acceptsBookings: acceptsOnlineBookings(o),
   };
 }
 
 export type PublicSlot = { time: string; professionalIds: string[] };
 
 export async function publicSlots(tx: Tx, biz: PublicBusiness, serviceId: string, professionalId: string | null, date: string, now = new Date()): Promise<PublicSlot[]> {
-  if (!isDateKey(date)) return [];
+  if (!biz.acceptsBookings || !isDateKey(date)) return [];
   const service = biz.services.find((s) => s.id === serviceId);
   if (!service) return [];
   const candidates = service.professional_ids.filter((id) => !professionalId || id === professionalId);
@@ -95,7 +111,7 @@ export async function publicSlots(tx: Tx, biz: PublicBusiness, serviceId: string
  * com as mesmas regras da escolha de horário (antecedência, intervalo, limpeza, bloqueios).
  */
 export async function firstAvailableSlots(tx: Tx, biz: PublicBusiness, now = new Date()): Promise<Record<string, { date: string; time: string }>> {
-  if (biz.services.length === 0) return {};
+  if (!biz.acceptsBookings || biz.services.length === 0) return {};
   const policy = await loadPolicy(tx, biz.id);
   const tz = policy.timezone;
   const days = Math.min(policy.maxAdvanceDays, 13);
@@ -144,6 +160,8 @@ export const onlineBookingSchema = z.object({
 });
 
 export async function bookOnline(tx: Tx, biz: PublicBusiness, input: z.infer<typeof onlineBookingSchema>, now = new Date()) {
+  // Conta só leitura: recusa no servidor também, não só na tela.
+  if (!biz.acceptsBookings) throw new DomainError(BOOKING_UNAVAILABLE_MESSAGE, "read_only");
   const service = biz.services.find((s) => s.id === input.serviceId);
   if (!service) throw new DomainError("Esse serviço não está disponível para marcar online.");
   if (input.professionalId && !service.professional_ids.includes(input.professionalId))
