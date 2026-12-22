@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { Tx } from "@/server/db";
 import { slugify } from "@/lib/text";
 import { BUSINESS_TYPES } from "@/server/modules/catalog";
-import { TRIAL_DAYS } from "@/domain/plans";
+import { newTrialEnd } from "@/domain/plans";
 import { audit, trackEvent } from "@/server/modules/audit";
 
 export const RESERVED_SLUGS = new Set(["app", "api", "admin", "entrar", "cadastro", "onboarding", "b", "privacidade", "termos", "suporte", "precos"]);
@@ -49,7 +49,7 @@ export async function createOrganizationForUser(tx: Tx, userId: string, input: z
   await tx`insert into app.memberships (organization_id, user_id, role, professional_id)
            values (${org!.id}, ${userId}, 'owner', ${professionalId})`;
   await tx`insert into app.subscriptions (organization_id, plan, status, trial_ends_at)
-           values (${org!.id}, 'solo', 'trialing', now() + make_interval(days => ${TRIAL_DAYS}))`;
+           values (${org!.id}, 'solo', 'trialing', ${newTrialEnd(new Date())})`;
   await audit(tx, { userId, organizationId: org!.id }, "organization.created", "organization", org!.id);
   await trackEvent(tx, "onboarding.business_created", org!.id, userId, { businessType: input.businessType, attends: input.attends });
   return { organizationId: org!.id, slug: org!.slug, professionalId };

@@ -4,9 +4,11 @@ import { notFound } from "next/navigation";
 import { AtSign, CalendarCheck2, MapPin, MessageCircle } from "lucide-react";
 import { normalizePhone } from "@/lib/text";
 import { withSystem } from "@/server/db";
-import { firstAvailableSlots, getPublicBusiness } from "@/server/modules/public-booking";
+import { BOOKING_UNAVAILABLE_MESSAGE, firstAvailableSlots, getPublicBusiness } from "@/server/modules/public-booking";
 import { addDaysToKey, localDateKey } from "@/lib/time";
 import { BookingFlow } from "./booking-flow";
+import { Card } from "@/components/ui/primitives";
+import { buttonClass } from "@/components/ui/button";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -48,6 +50,18 @@ export default async function PublicBookingPage({ params }: Params) {
         </div>
       </header>
       <main className="relative mx-auto -mt-10 max-w-2xl px-4 pb-16">
+        {!biz.acceptsBookings ? (
+          <Card data-testid="agendamento-indisponivel" className="p-6 text-center">
+            <h2 className="font-serif text-xl font-semibold">{BOOKING_UNAVAILABLE_MESSAGE}</h2>
+            <p className="mt-2 text-sm text-muted">Por enquanto não dá para pedir horário por aqui. {whats ? "Chama o salão no WhatsApp para marcar seu horário 💜" : "Entre em contato direto com o salão 💜"}</p>
+            {whats && (
+              <a href={`https://wa.me/${whats}?text=${encodeURIComponent("Oi! Queria marcar um horário 💜")}`} target="_blank" rel="noreferrer"
+                className={buttonClass("primary", "md", "mt-4 gap-2")}>
+                <MessageCircle className="h-4 w-4" />Falar com o salão no WhatsApp
+              </a>
+            )}
+          </Card>
+        ) : (
         <BookingFlow
           slug={biz.slug}
           timeZone={biz.timezone}
@@ -61,6 +75,7 @@ export default async function PublicBookingPage({ params }: Params) {
           services={biz.services.map((s) => ({ id: s.id, name: s.name, description: s.description, priceCents: s.price_cents, minutes: s.duration_minutes, category: s.category, professionalIds: s.professional_ids }))}
           professionals={biz.professionals.map((p) => ({ id: p.id, name: p.display_name, specialty: p.specialty }))}
         />
+        )}
         <p className="mt-8 text-center text-xs text-muted">
           Agendamento por <Link href="/" className="font-script text-[20px] text-accent-text">Gê</Link> · <Link href="/privacidade" className="underline">Privacidade</Link>
         </p>

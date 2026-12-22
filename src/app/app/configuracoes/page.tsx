@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { requireAppContext, tenant } from "@/server/context";
 import { withSystem } from "@/server/db";
 import { can, ROLE_LABEL, type Role } from "@/domain/permissions";
-import { PLANS } from "@/domain/plans";
+import { PLANS, subscriptionSummary } from "@/domain/plans";
 import { B, Badge, Card, CardHeader, PageHeader } from "@/components/ui/primitives";
 import { SubTabs } from "@/components/ui/sub-tabs";
 import { Illustration } from "@/components/ui/illustration";
@@ -19,6 +19,7 @@ import { DangerZone } from "./danger-zone";
 import { ChangePassword } from "./change-password";
 import { CopyLink } from "../copy-link";
 import { plural } from "@/lib/text";
+import { BRAND } from "@/lib/brand";
 
 export const metadata: Metadata = { title: "Configurações" };
 
@@ -92,6 +93,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   ];
   const appUrl = process.env.APP_URL ?? "http://localhost:3000";
   const sub = ctx.subscription;
+  const resumo = subscriptionSummary(sub, new Date());
+  const dia = (d: Date) => formatInTz(d, tz, { day: "2-digit", month: "2-digit", year: "numeric" });
+  const assinaturaTexto =
+    resumo.kind === "trial" ? (resumo.endsAt ? `Teste gratuito até ${dia(resumo.endsAt)}` : "Teste gratuito")
+    : resumo.kind === "trial_over" ? `Teste encerrado${resumo.endedAt ? ` em ${dia(resumo.endedAt)}` : ""} · conta só leitura`
+    : resumo.kind === "paused" ? "Conta só leitura"
+    : undefined;
 
   const linkCard = (
     <Card data-theme="dark" className="relative overflow-hidden border-transparent bg-plum! p-5 text-white sm:p-6">
@@ -144,18 +152,26 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       {tab === "plano" && (
         <div className="max-w-2xl">
           <Card id="assinatura">
-            <CardHeader art="star" title="Assinatura" description={sub.status === "trialing" && sub.trialEndsAt ? `Teste gratuito até ${formatInTz(sub.trialEndsAt, tz, { day: "2-digit", month: "2-digit", year: "numeric" })}` : undefined}
-              action={<Badge variant={ctx.access === "full" ? "success" : ctx.access === "grace" ? "warning" : "danger"}>{{ trialing: "Em teste", active: "Ativa", past_due: "Pagamento pendente", canceled: "Cancelada" }[sub.status]}</Badge>} />
+            <CardHeader art="star" title="Assinatura" description={assinaturaTexto}
+              action={<Badge variant={ctx.access === "full" ? "success" : ctx.access === "grace" ? "warning" : "danger"}>{resumo.label}</Badge>} />
             <div className="px-5 pt-3 pb-5 sm:px-6 sm:pb-6">
+              {ctx.access === "read_only" && (
+                <div data-testid="plano-so-leitura" className="mb-4 rounded-[var(--radius-control)] bg-st-noshow-bg px-4 py-3 text-sm text-st-noshow">
+                  <p className="font-medium">Sua conta está só leitura.</p>
+                  <p className="mt-1">Tudo continua guardado: você pode consultar e exportar, mas não dá para fazer mudanças nem receber pedidos pelo link. Para continuar usando, fale com a equipe da Gê{BRAND.contactEmail ? <> pelo e-mail <a className="font-medium underline" href={`mailto:${BRAND.contactEmail}?subject=${encodeURIComponent("Quero continuar usando a Gê")}`}>{BRAND.contactEmail}</a></> : null} que a gente libera sua conta.</p>
+                </div>
+              )}
               <ul className="flex flex-col gap-2">
                 {Object.values(PLANS).map((p) => (
-                  <li key={p.id} className={cn("rounded-[var(--radius-control)] border px-4 py-3 text-sm", ctx.plan.id === p.id ? "border-accent-muted bg-accent-subtle" : "border-line/80")}>
-                    <div className="flex items-center justify-between font-medium">{p.name}{ctx.plan.id === p.id && <Badge variant="plum">Atual</Badge>}</div>
+                  <li key={p.id} className={cn("rounded-[var(--radius-control)] border px-4 py-3 text-sm", ctx.access !== "read_only" && ctx.plan.id === p.id ? "border-accent-muted bg-accent-subtle" : "border-line/80")}>
+                    <div className="flex items-center justify-between font-medium">{p.name}{ctx.access !== "read_only" && ctx.plan.id === p.id && <Badge variant="plum">Atual</Badge>}</div>
                     <div className="text-xs text-muted">{p.tagline} · até {plural(p.maxProfessionals, "profissional", "profissionais")} · {plural(p.maxUnits, "unidade")}</div>
                   </li>
                 ))}
               </ul>
-              <p className="mt-3 text-xs text-muted">Os planos pagos ainda estão chegando. Durante o teste você usa tudo de graça e nada é cobrado.</p>
+              <p className="mt-3 text-xs text-muted">{resumo.kind === "trial"
+                ? "Os planos pagos ainda estão chegando. Durante o teste você usa tudo de graça e nada é cobrado. Antes de qualquer cobrança, a gente avisa."
+                : resumo.kind === "active" ? "Obrigada por usar a Gê!" : "Os planos pagos ainda estão chegando. Enquanto isso, quem libera a conta é a equipe da Gê."}</p>
             </div>
           </Card>
         </div>
