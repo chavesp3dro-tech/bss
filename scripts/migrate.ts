@@ -8,6 +8,7 @@
 import postgres from "postgres";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { explainDatabaseError, missingDatabaseMessage, normalizeDatabaseUrl, pickDatabaseUrl } from "../src/server/db-url";
 
 /** Migrações preferem a conexão direta (sem pooler), quando o provedor oferece uma. */
@@ -75,7 +76,8 @@ async function preflight(sql: postgres.Sql, log: (m: string) => void) {
     );
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// pathToFileURL: no Windows o caminho vem como C:\..., e a comparação com "file://" + argv[1] nunca batia.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const found = pickDatabaseUrl(MIGRATION_URL_VARS);
   if (!found) {
     console.error(`✘ ${missingDatabaseMessage()}`);

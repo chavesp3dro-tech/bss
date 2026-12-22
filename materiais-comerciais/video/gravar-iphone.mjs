@@ -201,13 +201,12 @@ const dur = execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=dur
 const lms = marcas.map((m, k) => ({ ...m, k })).filter((m) => m.texto);
 // Trilha de legendas: uma sequência de PNGs com a duração de cada legenda (um único vídeo com transparência, em vez de uma camada por legenda)
 const total = Number(dur);
-let lista = ""; let ultimo = 0;
 const vazio = join(SAIDA, "leg-vazio.png");
 { const nv = await chromium.launch(); const pv = await nv.newPage({ viewport: { width: 1080, height: 300 } }); await pv.setContent("<body style='margin:0;background:transparent'></body>"); await pv.screenshot({ path: vazio, omitBackground: true }); await nv.close(); }
 const linhas = [];
 const quadro = (arq, d) => { if (d > 0.02) linhas.push(`file '${arq}'`, `duration ${d.toFixed(3)}`); };
 quadro(vazio, lms[0] ? lms[0].t : total);
-lms.forEach((m, i) => {
+lms.forEach((m) => {
   const prox = marcas.slice(m.k + 1)[0]; const fimT = prox ? prox.t : total;
   quadro(join(SAIDA, `leg-${m.k}.png`), Math.min(fimT, total) - m.t);
 });

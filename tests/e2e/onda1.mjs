@@ -12,6 +12,16 @@ const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 const sql = postgres(process.env.DATABASE_URL, { max: 1, onnotice: () => {} });
 const b = await chromium.launch();
 const ok = (c, m) => { console.log(c ? "✔" : "✘", m); if (!c) process.exitCode = 1; };
+// Abertura do painel (uma vez por visita): a entrada com a marca e a folha "Avisos do dia" cobrem a tela.
+// Pula a entrada, se vier, e fecha a folha com "Agora não". Sem avisos, ela não aparece e segue direto.
+async function fecharAvisosDaAbertura(p) {
+  const folha = p.getByRole("dialog", { name: "Avisos do dia" });
+  if (!(await folha.waitFor({ timeout: 4000 }).then(() => true, () => false))) return;
+  const pular = folha.getByRole("button", { name: "Pular abertura" });
+  if (await pular.isVisible().catch(() => false)) await pular.click();
+  await folha.getByRole("button", { name: "Agora não" }).click();
+  await folha.waitFor({ state: "detached" });
+}
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 await ctx.route("https://wa.me/**", (r) => r.fulfill({ contentType: "text/html", body: "WhatsApp" }));
 const p = await ctx.newPage();
@@ -62,6 +72,7 @@ try {
   await p.goto(`${BASE}/entrar`);
   await p.getByLabel("E-mail").fill("demo@beautyos.dev"); await p.getByLabel("Senha").fill(process.env.DEMO_PASSWORD ?? "demo-senha-123");
   await p.getByRole("button", { name: "Entrar" }).tap(); await p.waitForURL(/\/app$/);
+  await fecharAvisosDaAbertura(p);
   const card = p.getByTestId("next-client");
   await card.waitFor();
   const cardText = await card.innerText();
