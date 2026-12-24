@@ -3,9 +3,9 @@
 import { useId, useState } from "react";
 
 // Condições do material do Programa de Embaixadoras (a confirmar até o lançamento):
-// plano Pro a R$ 89; 20% com 1 a 4 indicadas ativas, 25% com 5 a 9, 30% com 10 ou mais;
+// plano Pro a R$ 129; 20% com 1 a 4 indicadas ativas, 25% com 5 a 9, 30% com 10 ou mais;
 // a faixa do mês vale para todas; com 5 ativas, o plano da embaixadora sai de graça.
-const PRECO_PRO = 89;
+const PRECO_PRO = 129;
 const MAXIMO = 60; // teto inicial de indicadas ativas por embaixadora
 
 export function faixa(n: number): number {

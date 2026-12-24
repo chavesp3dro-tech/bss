@@ -11,15 +11,15 @@ export const metadata: Metadata = {
 
 const CADASTRO = "/cadastro?c=embaixadora";
 
-// Ritmo de exemplo: 5 indicadas novas por mês no Pro (R$ 89), cada uma gera comissão por 6 meses,
-// com o 1º mês dela a R$ 71,20 (20% menor), como no material do programa. Total do ano: R$ 7.271,30.
-const MESES = [89, 240.3, 373.8, 507.3, 640.8, 774.3, 774.3, 774.3, 774.3, 774.3, 774.3, 774.3];
-const TOPO = 774.3;
+// Ritmo de exemplo: 5 indicadas novas por mês no Pro (R$ 129), cada uma gera comissão por 6 meses,
+// com o 1º mês dela a R$ 103,20 (20% menor), como no material do programa. Total do ano: R$ 10.539,30.
+const MESES = [129, 348.3, 541.8, 735.3, 928.8, 1122.3, 1122.3, 1122.3, 1122.3, 1122.3, 1122.3, 1122.3];
+const TOPO = 1122.3;
 
 const FAIXAS = [
-  { quantas: "1 a 4 indicadas", taxa: "20%", porIndicada: "R$ 17,80", extra: null },
-  { quantas: "5 a 9 indicadas", taxa: "25%", porIndicada: "R$ 22,25", extra: "e o seu plano sai de graça" },
-  { quantas: "10 ou mais", taxa: "30%", porIndicada: "R$ 26,70", extra: null },
+  { quantas: "1 a 4 indicadas", taxa: "20%", porIndicada: "R$ 25,80", extra: null },
+  { quantas: "5 a 9 indicadas", taxa: "25%", porIndicada: "R$ 32,25", extra: "e o seu plano sai de graça" },
+  { quantas: "10 ou mais", taxa: "30%", porIndicada: "R$ 38,70", extra: null },
 ];
 
 const PERTO = [
@@ -65,15 +65,15 @@ export default function EmbaixadorasPage() {
             ))}
           </ol>
           <p className="emb-texto">Quando você chega à décima indicada, eu passo a pagar 30% de todas, não só da décima. Por isso a próxima indicada sempre importa.</p>
-          <p className="emb-nota emb-faixas-nota">Plano Pro a R$ 89. Valores a confirmar até o lançamento.</p>
+          <p className="emb-nota emb-faixas-nota">Plano Pro a R$ 129. Valores a confirmar até o lançamento.</p>
         </section>
 
         <section className="emb-secao emb-ritmo container" aria-labelledby="ritmo-t">
           <div className="emb-ritmo-texto">
             <h2 id="ritmo-t" className="emb-h2">Uma indicada por semana muda o seu ano.</h2>
-            <p className="emb-figura num"><span className="emb-moeda">R$</span>774,30</p>
+            <p className="emb-figura num"><span className="emb-moeda">R$</span>1.122,30</p>
             <p className="emb-texto">por mês a partir do sexto mês, com 5 indicadas novas por mês no Pro.</p>
-            <p className="emb-figura num"><span className="emb-moeda">R$</span>7.271,30</p>
+            <p className="emb-figura num"><span className="emb-moeda">R$</span>10.539,30</p>
             <p className="emb-texto">em comissões no primeiro ano, se todas continuarem pagando.</p>
           </div>
           <figure className="emb-grafico">
