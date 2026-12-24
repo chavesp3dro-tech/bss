@@ -1,6 +1,6 @@
 # Embaixadora da Gê: roteiro de áudio e mensagens prontas
 
-Troque **[Nome]** pelo nome dela antes de enviar. Os valores (Pro a R$ 89, faixas de 20%, 25% e 30%, plano grátis com 5 ativas) ainda estão **a confirmar antes do lançamento**. Não prometa ganho, mostre como a conta funciona.
+Troque **[Nome]** pelo nome dela antes de enviar. Os valores (Pro a R$ 129, faixas de 20%, 25% e 30%, plano grátis com 5 ativas) ainda estão **a confirmar antes do lançamento**. Não prometa ganho, mostre como a conta funciona.
 
 Apresentação: https://claude.ai/artifact/9fmHJ8vN4QFXcsjaS63XhM (11 slides, com notas do apresentador em cada um).
 
@@ -42,7 +42,7 @@ Apresentação: https://claude.ai/artifact/9fmHJ8vN4QFXcsjaS63XhM (11 slides, co
 
 **Slide 7, a comissão.** “De uma a quatro indicadas ativas, você recebe 20% de cada mensalidade. De cinco a nove, 25%. Com dez ou mais, 30%, e a faixa vale para todas de uma vez.”
 
-**Slide 8, quanto pode render.** “Se você indicar uma por semana, umas cinco por mês, e elas gostarem, no sexto mês isso dá uns R$ 774 por mês. No primeiro ano, mais de R$ 7 mil. É uma conta de exemplo, não uma promessa: depende de elas continuarem usando.”
+**Slide 8, quanto pode render.** “Se você indicar uma por semana, umas cinco por mês, e elas gostarem, no sexto mês isso dá uns R$ 1.100 por mês. No primeiro ano, mais de R$ 10 mil. É uma conta de exemplo, não uma promessa: depende de elas continuarem usando.”
 
 **Slide 9, o bônus.** “E com cinco indicadas ativas, o seu plano sai de graça. Você consegue pensar em cinco colegas que precisam disso?” Se ela citar nomes, anote.
 

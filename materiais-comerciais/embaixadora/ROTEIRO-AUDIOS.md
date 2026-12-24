@@ -6,7 +6,7 @@
 - Fale como numa conversa, não leia. Use o roteiro como guia e mude as palavras para o seu jeito.
 - Cada áudio deve ficar perto do tempo indicado. Áudio longo não é ouvido até o fim.
 - Termine sempre com uma pergunta, para ela responder.
-- Os valores (Pro a R$ 89, faixas de 20%, 25% e 30%, plano grátis com 5 indicadas) ainda estão **a confirmar**. Mostre como a conta funciona, sem prometer ganho.
+- Os valores (Pro a R$ 129, faixas de 20%, 25% e 30%, plano grátis com 5 indicadas) ainda estão **a confirmar**. Mostre como a conta funciona, sem prometer ganho.
 - A página do programa é **bss-lac.vercel.app/embaixadoras** e só funciona depois que o PR for mesclado.
 
 ---
@@ -49,7 +49,7 @@
 
 > Te dou um exemplo para você enxergar.
 >
-> Se você indicar uma colega por semana, umas cinco por mês, e elas continuarem usando, no sexto mês isso dá uns R$ 774 por mês. No primeiro ano, passa de R$ 7 mil.
+> Se você indicar uma colega por semana, umas cinco por mês, e elas continuarem usando, no sexto mês isso dá uns R$ 1.100 por mês. No primeiro ano, passa de R$ 10 mil.
 >
 > É uma conta de exemplo, não é promessa: depende de elas gostarem e continuarem. Mas mostra o que acontece quando você não para na primeira.
 >
