@@ -178,3 +178,4 @@ html, body { overflow-x: clip; }
 }
 .emb .emb-faixa-taxa { line-height: 1; }
 .emb .emb-moeda { font-size: 0.42em; font-weight: 700; letter-spacing: 0; color: var(--emb-color-ink-2); margin-right: 0.3em; vertical-align: 0.95em; }
+.emb .emb-sim-numero-largo { width: 5ch; }
