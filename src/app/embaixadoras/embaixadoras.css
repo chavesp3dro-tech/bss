@@ -14,6 +14,7 @@ html, body { overflow-x: clip; }
   --emb-color-bar: #7a2d63;
   --emb-font-display: var(--font-playfair), Georgia, "Times New Roman", serif;
   --emb-font-body: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  --emb-font-figure: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
   --emb-font-mark: var(--font-allura), "Brush Script MT", cursive;
   --emb-container: 1240px; --emb-gutter: 64px; --emb-gap-columns: 40px; --emb-section-gap: 128px;
   --emb-radius-panel: 28px; --emb-radius-pill: 999px;
@@ -170,3 +171,10 @@ html, body { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) {
   .emb *, .emb *::before, .emb *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
+
+/* figures: lining, tabular, in the sans, with a quiet currency sign */
+.emb .emb-sim-valor, .emb .emb-figura, .emb .emb-faixa-taxa, .emb .emb-sim-numero {
+  font-family: var(--emb-font-figure); font-weight: 800; font-variant-numeric: lining-nums tabular-nums; letter-spacing: -0.03em;
+}
+.emb .emb-faixa-taxa { line-height: 1; }
+.emb .emb-moeda { font-size: 0.42em; font-weight: 700; letter-spacing: 0; color: var(--emb-color-ink-2); margin-right: 0.3em; vertical-align: 0.95em; }

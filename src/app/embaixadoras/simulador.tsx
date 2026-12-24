@@ -69,7 +69,7 @@ export function Simulador() {
         aria-label="Arraste para escolher quantas indicadas"
       />
       <output className="emb-sim-resultado" htmlFor={`${id}-n`} aria-live="polite">
-        <span className="emb-sim-valor num">{real(atual)}</span>
+        <span className="emb-sim-valor num"><span className="emb-moeda">R$</span>{atual.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
         <span className="emb-sim-por">por mês, na faixa de {n > 0 ? pct(faixa(n)) : "20%"}</span>
       </output>
       <p className="emb-sim-empurrao">{proximoDegrau(n)}</p>

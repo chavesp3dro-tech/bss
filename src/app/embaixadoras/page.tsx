@@ -71,9 +71,9 @@ export default function EmbaixadorasPage() {
         <section className="emb-secao emb-ritmo container" aria-labelledby="ritmo-t">
           <div className="emb-ritmo-texto">
             <h2 id="ritmo-t" className="emb-h2">Uma indicada por semana muda o seu ano.</h2>
-            <p className="emb-figura num">R$ 774,30</p>
+            <p className="emb-figura num"><span className="emb-moeda">R$</span>774,30</p>
             <p className="emb-texto">por mês a partir do sexto mês, com 5 indicadas novas por mês no Pro.</p>
-            <p className="emb-figura num">R$ 7.271,30</p>
+            <p className="emb-figura num"><span className="emb-moeda">R$</span>7.271,30</p>
             <p className="emb-texto">em comissões no primeiro ano, se todas continuarem pagando.</p>
           </div>
           <figure className="emb-grafico">
